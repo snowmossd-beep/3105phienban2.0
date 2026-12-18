@@ -6,7 +6,7 @@ import Security
 enum PatchPackageCodec {
     private static let magic = Data("3105PATCH\0".utf8)
     static let latestSchemaVersion = 3
-    private static let minimumSchemaVersion = 1
+    static let minimumSchemaVersion = 1
 
     private struct Envelope: Codable {
         let schemaVersion: Int
@@ -133,6 +133,24 @@ enum PatchPackageCodec {
             isPasswordProtected: envelope.isPasswordProtected,
             keyFingerprint: envelope.keyFingerprint
         )
+    }
+
+    /// Best-effort diagnostic helper. Unlike `inspect`, this does not enforce
+    /// the supported schema-version range: it only reports what version the
+    /// file actually declares, so callers can log something more useful than
+    /// a bare `unsupportedVersion` when a package was produced by a build
+    /// that is newer (or older) than this one. Returns `nil` for data that
+    /// is not even a well-formed `3105PATCH` envelope (wrong magic, or the
+    /// property list itself fails to decode).
+    static func peekDeclaredSchemaVersion(_ data: Data) -> Int? {
+        guard data.count > magic.count, data.prefix(magic.count) == magic else {
+            return nil
+        }
+        let encoded = data.dropFirst(magic.count)
+        guard let envelope = try? PropertyListDecoder().decode(Envelope.self, from: Data(encoded)) else {
+            return nil
+        }
+        return envelope.schemaVersion
     }
 
     static func decode(_ data: Data, password: String?) throws -> DecodedPatchPackage {
