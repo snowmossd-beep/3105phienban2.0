@@ -125,13 +125,42 @@ enum ContainerStore {
             log("patch: metadata scan unavailable — no containers enumerated")
             return nil
         }
+        var candidateCount = 0
+        var readableCount = 0
+        var closeMatches: [String] = []
+        let needle = bundleID.lowercased()
+        let needleStem = needle.split(separator: ".").last.map(String.init) ?? needle
         for dir in dirs {
             guard UUID(uuidString: (dir as NSString).lastPathComponent) != nil else { continue }
-            guard let metadata = readContainerMetadata(containerPath: dir),
-                  metadata.bundleID == bundleID else { continue }
-            let canonical = ContainerDiscoveryMerger.canonicalPath(dir)
-            guard isApplicationContainerPath(canonical) else { continue }
-            return canonical
+            candidateCount += 1
+            guard let metadata = readContainerMetadata(containerPath: dir) else { continue }
+            readableCount += 1
+            if metadata.bundleID == bundleID {
+                let canonical = ContainerDiscoveryMerger.canonicalPath(dir)
+                if isApplicationContainerPath(canonical) {
+                    return canonical
+                }
+                continue
+            }
+            let lowered = metadata.bundleID.lowercased()
+            if closeMatches.count < 5,
+               !metadata.bundleID.isEmpty,
+               (lowered.contains(needleStem) || needle.contains(lowered)) {
+                closeMatches.append(metadata.bundleID)
+            }
+        }
+        // No match. Distinguish "genuinely not installed" from "sandbox
+        // blocked most metadata reads" so the log is actionable instead of
+        // a silent dead end — the two look identical to the caller otherwise.
+        log(
+            "patch: metadata scan found no match for \(bundleID) — " +
+            "containers=\(candidateCount) metadataReadable=\(readableCount)" +
+            (closeMatches.isEmpty ? "" : " possibleMatches=\(closeMatches.joined(separator: ","))")
+        )
+        if candidateCount > 0, readableCount == 0 {
+            log("patch: metadata scan — 0/\(candidateCount) container metadata files were readable; " +
+                "this usually means the sandbox escape (kexploit stage 2) did not actually take effect, " +
+                "not that the app is missing")
         }
         return nil
     }
