@@ -261,10 +261,29 @@ enum PackageRepositoryURLPolicy {
     }
 
     static func resolve(_ rawValue: String, relativeTo baseURL: URL) throws -> URL {
-        guard let resolved = URL(string: rawValue, relativeTo: baseURL)?.absoluteURL else {
+        let normalized = percentEncodedReference(rawValue)
+        guard let resolved = URL(string: normalized, relativeTo: baseURL)?.absoluteURL else {
             throw PackageRepositoryError.insecureURL
         }
         return try validate(resolved)
+    }
+
+    /// Repository manifests often use relative paths with spaces, parentheses
+    /// or Vietnamese letters (e.g. `packages/Dazz Cam Pro.3105`). Foundation's
+    /// `URL(string:)` returns nil for those, so encode them first. Existing
+    /// escapes such as `%20` are preserved, and `?` / `#` keep their meaning.
+    private static func percentEncodedReference(_ rawValue: String) -> String {
+        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let escapedLonePercents = trimmed.replacingOccurrences(
+            of: "%(?![0-9A-Fa-f]{2})",
+            with: "%25",
+            options: .regularExpression
+        )
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.insert(charactersIn: "?#%")
+        return escapedLonePercents.addingPercentEncoding(
+            withAllowedCharacters: allowed
+        ) ?? trimmed
     }
 
     private static func isIPLiteral(_ host: String) -> Bool {
