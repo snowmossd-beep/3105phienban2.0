@@ -122,12 +122,19 @@ final class PatchProjectStore: ObservableObject {
                 await Self.trace("patch import: task started")
                 let data = try PatchProjectLibrary.readPackage(at: sourceURL)
                 await Self.trace("patch import: read \(data.count) bytes")
-                if let declared = PatchPackageCodec.peekDeclaredSchemaVersion(data),
-                   !(PatchPackageCodec.minimumSchemaVersion...PatchPackageCodec.latestSchemaVersion).contains(declared) {
-                    await Self.trace(
-                        "patch import: file declares schema=\(declared), supported range is " +
-                        "\(PatchPackageCodec.minimumSchemaVersion)...\(PatchPackageCodec.latestSchemaVersion)"
-                    )
+                if let declared = PatchPackageCodec.peekDeclaredSchemaVersion(data) {
+                    if !(PatchPackageCodec.minimumSchemaVersion...PatchPackageCodec.maximumReadableSchemaVersion)
+                        .contains(declared) {
+                        await Self.trace(
+                            "patch import: file declares schema=\(declared), readable range is " +
+                            "\(PatchPackageCodec.minimumSchemaVersion)...\(PatchPackageCodec.maximumReadableSchemaVersion)"
+                        )
+                    } else if declared > PatchPackageCodec.latestSchemaVersion {
+                        await Self.trace(
+                            "patch import: file declares schema=\(declared), newer than this build's " +
+                            "latest write version \(PatchPackageCodec.latestSchemaVersion); attempting best-effort read"
+                        )
+                    }
                 }
                 let summary = try PatchPackageCodec.inspect(data)
                 await Self.trace("patch import: inspected schema=\(summary.schemaVersion) protected=\(summary.isPasswordProtected)")

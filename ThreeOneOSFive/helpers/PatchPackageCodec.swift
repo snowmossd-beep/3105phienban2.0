@@ -7,6 +7,18 @@ enum PatchPackageCodec {
     private static let magic = Data("3105PATCH\0".utf8)
     static let latestSchemaVersion = 3
     static let minimumSchemaVersion = 1
+    /// Some repositories distribute .3105 packages produced by newer builds
+    /// of the upstream app than this codebase implements (its own envelope
+    /// `schemaVersion` can already be well past `latestSchemaVersion`). The
+    /// container format itself (magic bytes, plist keys, AES-GCM, PBKDF2)
+    /// has stayed stable across those releases, so on *read* we attempt to
+    /// decode optimistically up to this higher ceiling instead of refusing
+    /// outright. This does not weaken anything: if the inner payload really
+    /// did change shape, AES-GCM authentication or the payload decode below
+    /// fails safely with `invalidPasswordOrCorruptedPackage` rather than
+    /// producing wrong data. Writing new packages still only ever uses
+    /// `latestSchemaVersion`, so this constant is only read in `parseEnvelope`.
+    static let maximumReadableSchemaVersion = 32
 
     private struct Envelope: Codable {
         let schemaVersion: Int
@@ -397,7 +409,7 @@ enum PatchPackageCodec {
         } catch {
             throw PatchPackageError.invalidPasswordOrCorruptedPackage
         }
-        guard (minimumSchemaVersion...latestSchemaVersion).contains(envelope.schemaVersion) else {
+        guard (minimumSchemaVersion...maximumReadableSchemaVersion).contains(envelope.schemaVersion) else {
             throw PatchPackageError.unsupportedVersion
         }
         guard envelope.keyFingerprint.count == 32,
@@ -407,7 +419,7 @@ enum PatchPackageCodec {
         }
         if envelope.isPasswordProtected {
             guard envelope.publicContentKey == nil,
-                  (minimumSchemaVersion...latestSchemaVersion).contains(
+                  (minimumSchemaVersion...maximumReadableSchemaVersion).contains(
                     envelope.keyAADVersion ?? envelope.schemaVersion
                   ),
                   envelope.kdfSalt?.count == 16,
