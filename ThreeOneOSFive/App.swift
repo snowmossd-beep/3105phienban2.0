@@ -141,12 +141,20 @@ class AppState: ObservableObject {
         // the sandbox is already open, there is nothing left for kexploit to
         // do, so treat the device as supported through that existing access
         // instead of refusing outright based on the OS-version allowlist.
-        if !supported, KernelExploit.hasSandboxAccess() {
-            unsupportedMessage = nil
-            exploitStatus = .success(method: "existing unrestricted access (jailbreak detected)")
-            log("app: iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) is outside kexploit's supported " +
-                "range, but the sandbox is already open — using that instead of running kexploit")
-            return
+        if !supported {
+            let alreadyOpen = KernelExploit.hasSandboxAccess()
+            log("app: sandbox probe (no-sandbox entitlement check) = \(alreadyOpen ? "OPEN" : "closed")")
+            if alreadyOpen {
+                unsupportedMessage = nil
+                exploitStatus = .success(method: "existing unrestricted access (jailbreak detected)")
+                log("app: iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) is outside kexploit's supported " +
+                    "range, but the sandbox is already open — using that instead of running kexploit")
+                return
+            }
+            log("app: sandbox still closed on an unsupported OS build — if this binary was fakesigned " +
+                "for TrollStore with a no-sandbox entitlement, that entitlement did not take effect " +
+                "(check it was actually installed via TrollStore, not re-signed by anything else " +
+                "afterward, and that the ldid step in CI succeeded without error)")
         }
 
         unsupportedMessage = supported ? nil : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
