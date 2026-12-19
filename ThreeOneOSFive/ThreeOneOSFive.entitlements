@@ -14,8 +14,15 @@
 	     no MCM/MobileHouseArrest bridging needed at all. -->
 	<key>com.apple.private.security.no-sandbox</key>
 	<true/>
-	<key>com.apple.private.security.no-container</key>
-	<true/>
+	<!-- Deliberately NOT using com.apple.private.security.no-container here:
+	     per TrollStore's README, no-container and no-sandbox are alternative
+	     ways to unsandbox, not meant to be combined. no-container removes
+	     the app's own isolated container entirely, which made Foundation's
+	     .documentDirectory fall back to the shared, non-containerized legacy
+	     path /var/mobile/Documents — breaking the app's own local workspace
+	     storage (new files/folders under Documents/Patches silently failed).
+	     no-sandbox alone still grants full filesystem read/write to other
+	     apps' containers while keeping this app's own normal container. -->
 	<!-- Per TrollStore's own README: "platform-application" is required for
 	     no-sandbox to take effect at all, but it also has the side effect of
 	     making some other parts of the sandbox *tighter* — including, per
