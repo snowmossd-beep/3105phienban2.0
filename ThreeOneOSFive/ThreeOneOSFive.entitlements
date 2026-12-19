@@ -16,6 +16,13 @@
 	<true/>
 	<key>com.apple.private.security.no-container</key>
 	<true/>
+	<!-- Per TrollStore's own README: "platform-application" is required for
+	     no-sandbox to take effect at all, but it also has the side effect of
+	     making some other parts of the sandbox *tighter* — including, per
+	     that same doc, the app's own data container — unless this is also
+	     declared. Without it, no-sandbox can end up fully inert. -->
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+	<true/>
 	<!-- Keychain Services (SecItemAdd/SecItemCopyMatching, used by
 	     PatchKeyStore to remember each package's content key) refuses every
 	     call with errSecMissingEntitlement unless the binary carries a valid
