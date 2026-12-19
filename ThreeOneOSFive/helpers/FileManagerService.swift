@@ -204,6 +204,7 @@ enum FileManagerService {
             )
             return destinationURL
         } catch {
+            log("filebrowser: createDirectory failed at \(destinationURL.path) error=\(String(describing: error))")
             throw FileManagerOperationError.cannotCreate
         }
     }
@@ -236,6 +237,7 @@ enum FileManagerService {
             try fileManager.moveItem(at: sourceURL, to: destinationURL)
             return destinationURL
         } catch {
+            log("filebrowser: rename (moveItem) failed \(sourceURL.path) -> \(destinationURL.path) error=\(String(describing: error))")
             throw FileManagerOperationError.cannotRename
         }
     }
@@ -255,6 +257,7 @@ enum FileManagerService {
         do {
             try fileManager.removeItem(at: itemURL)
         } catch {
+            log("filebrowser: delete (removeItem) failed at \(itemURL.path) error=\(String(describing: error))")
             throw FileManagerOperationError.cannotDelete
         }
     }
@@ -752,7 +755,9 @@ enum FileManagerService {
             S_IRUSR | S_IWUSR
         )
         guard descriptor >= 0 else {
-            if errno == EEXIST { throw existingError }
+            let openErrno = errno
+            if openErrno == EEXIST { throw existingError }
+            log("filebrowser: open(O_CREAT) failed at \(url.path) errno=\(openErrno) (\(String(cString: strerror(openErrno))))")
             throw failureError
         }
         guard close(descriptor) == 0 else {
