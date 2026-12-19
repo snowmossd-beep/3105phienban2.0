@@ -129,6 +129,26 @@ class AppState: ObservableObject {
         }
 #endif
 
+        // kexploit_opa334's kernel offsets only target the OS builds listed
+        // in ExploitSupportPolicy, so on everything else we normally refuse
+        // to try it (wrong offsets risk a kernel panic rather than just
+        // failing cleanly). But some devices on an "unsupported" iOS build
+        // are already unsandboxed for an unrelated reason — most commonly a
+        // real jailbreak the user installed themselves (e.g. palera1n on an
+        // A10/A11 device running iOS 15–17). `sandbox_access_is_active()`
+        // does not run any exploit; it only probes with a plain open/write/
+        // read/unlink, so it is safe to check unconditionally. If it reports
+        // the sandbox is already open, there is nothing left for kexploit to
+        // do, so treat the device as supported through that existing access
+        // instead of refusing outright based on the OS-version allowlist.
+        if !supported, KernelExploit.hasSandboxAccess() {
+            unsupportedMessage = nil
+            exploitStatus = .success(method: "existing unrestricted access (jailbreak detected)")
+            log("app: iOS \(AppInfo.osVersion) (\(AppInfo.osBuild)) is outside kexploit's supported " +
+                "range, but the sandbox is already open — using that instead of running kexploit")
+            return
+        }
+
         unsupportedMessage = supported ? nil : "iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
         if let unsupportedMessage {
             exploitStatus = .unsupported(unsupportedMessage)

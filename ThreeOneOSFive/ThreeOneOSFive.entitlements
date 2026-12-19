@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Marks the binary as a "platform" binary so the sandbox-disabling
+	     entitlement below is actually honored by the kernel, instead of
+	     being silently ignored. Only meaningful when fakesigned/permasigned
+	     by TrollStore — a normal provisioning profile cannot grant this. -->
+	<key>platform-application</key>
+	<true/>
+	<!-- Fully disables the App Sandbox for this process. With this active,
+	     ordinary FileManager / Data(contentsOf:) calls can read and write
+	     any app's container directly — no kernel exploit (kexploit_opa334),
+	     no MCM/MobileHouseArrest bridging needed at all. -->
+	<key>com.apple.private.security.no-sandbox</key>
+	<true/>
+	<key>com.apple.private.security.no-container</key>
+	<true/>
+</dict>
+</plist>
