@@ -35,6 +35,24 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
+      - name: Install ldid
+        run: brew install ldid
+
+      - name: Apply TrollStore entitlements (fakesign)
+        run: |
+          APP_PATH="build/Release-iphoneos/3105.app"
+          test -d "$APP_PATH" || { echo "App not found at $APP_PATH"; find build -name "*.app"; exit 1; }
+          # CODE_SIGNING_ALLOWED=NO above means xcodebuild never ran codesign,
+          # so the binary currently has no LC_CODE_SIGNATURE at all and the
+          # entitlements file isn't embedded anywhere. ldid -S injects a
+          # fake/ad-hoc signature carrying these entitlements directly into
+          # the Mach-O. This only matters if the resulting IPA is installed
+          # through TrollStore: TrollStore permasigns on-device and carries
+          # existing entitlements over; a normal signing service (AltStore,
+          # Sideloadly, a paid dev certificate) cannot grant private
+          # entitlements like no-sandbox and will either strip them or fail.
+          ldid -S"ThreeOneOSFive/ThreeOneOSFive.entitlements" "$APP_PATH/3105"
+
       - name: Package IPA
         run: |
           APP_PATH="build/Release-iphoneos/3105.app"
@@ -51,4 +69,3 @@ jobs:
           path: 3105-unsigned.ipa
           if-no-files-found: error
           retention-days: 14
-          
