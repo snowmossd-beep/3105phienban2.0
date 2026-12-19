@@ -16,5 +16,21 @@
 	<true/>
 	<key>com.apple.private.security.no-container</key>
 	<true/>
+	<!-- Keychain Services (SecItemAdd/SecItemCopyMatching, used by
+	     PatchKeyStore to remember each package's content key) refuses every
+	     call with errSecMissingEntitlement unless the binary carries a valid
+	     application-identifier and a matching keychain-access-group. A real
+	     Apple-signed build gets these from its provisioning profile
+	     automatically; an ldid-fakesigned TrollStore build does not, so we
+	     declare them explicitly. "TROLL3105" below is just a placeholder
+	     team-id-like prefix — it isn't a real Apple Team ID and doesn't need
+	     to be; it only has to stay IDENTICAL across builds, or existing
+	     keychain entries from an older build become unreadable. -->
+	<key>application-identifier</key>
+	<string>TROLL3105.com.apple.mobile.MobileHouseArrest</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>TROLL3105.com.apple.mobile.MobileHouseArrest</string>
+	</array>
 </dict>
 </plist>
